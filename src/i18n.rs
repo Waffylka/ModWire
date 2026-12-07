@@ -10,14 +10,29 @@ pub enum Lang {
     Ru,
 }
 
+#[cfg(not(test))]
 static LANG: AtomicU8 = AtomicU8::new(0);
 
+// У тестах мова своя для кожного потоку: тести йдуть паралельно, і тест, що перемикає мову,
+// не повинен ламати інші тести, які перевіряють українські рядки.
+#[cfg(test)]
+thread_local! {
+    static LANG: AtomicU8 = const { AtomicU8::new(0) };
+}
+
 pub fn set_lang(l: Lang) {
+    #[cfg(not(test))]
     LANG.store(l as u8, Relaxed);
+    #[cfg(test)]
+    LANG.with(|v| v.store(l as u8, Relaxed));
 }
 
 pub fn lang() -> Lang {
-    match LANG.load(Relaxed) {
+    #[cfg(not(test))]
+    let v = LANG.load(Relaxed);
+    #[cfg(test)]
+    let v = LANG.with(|v| v.load(Relaxed));
+    match v {
         1 => Lang::En,
         2 => Lang::Ru,
         _ => Lang::Uk,
@@ -409,6 +424,13 @@ mod tests {
         set_lang(Lang::En);
         assert_eq!(fmt(tr("Крок {} з 6"), &[&3]), "Step 3 of 6");
         set_lang(Lang::Uk);
+    }
+
+    #[test]
+    fn lang_is_per_thread_in_tests() {
+        set_lang(Lang::En);
+        let other = std::thread::spawn(lang).join().unwrap();
+        assert_eq!(other, Lang::Uk, "мова з одного тесту не має протікати в інші");
         set_lang(Lang::Uk);
     }
 }
