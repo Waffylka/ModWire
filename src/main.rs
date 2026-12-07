@@ -217,7 +217,7 @@ fn must_ask_close(requested: bool, pending: u8, confirmed: bool) -> bool {
 }
 
 fn speed_text(bps: u64, eta: u64) -> String {
-    format!(" · {:.1} МБ/с · ще ~{} с", bps as f64 / 1_048_576.0, eta)
+    i18n::fmt(i18n::tr(" · {} МБ/с · ще ~{} с"), &[&format!("{:.1}", bps as f64 / 1_048_576.0), &eta])
 }
 
 fn status(ui: &mut egui::Ui, c: &Chk) {
@@ -714,12 +714,12 @@ fn pub_side(ctx: &egui::Context) -> bool {
 /// Опис кроку під заголовком.
 fn step_desc(n: usize) -> &'static str {
     match n {
-        1 => "Мод, нову версію якого ви публікуєте.",
-        2 => "Назву й версію ми спробуємо прочитати з самого файлу.",
-        3 => "Номер і назва, які побачать користувачі на платформах.",
-        4 => "З якими версіями гри й лоадерами працює цей файл.",
-        5 => "Необов'язково. Текст з'явиться на сторінці версії.",
-        _ => "Можна на обидві платформи одразу.",
+        1 => i18n::tr("Мод, нову версію якого ви публікуєте."),
+        2 => i18n::tr("Назву й версію ми спробуємо прочитати з самого файлу."),
+        3 => i18n::tr("Номер і назва, які побачать користувачі на платформах."),
+        4 => i18n::tr("З якими версіями гри й лоадерами працює цей файл."),
+        5 => i18n::tr("Необов'язково. Текст з'явиться на сторінці версії."),
+        _ => i18n::tr("Можна на обидві платформи одразу."),
     }
 }
 
@@ -735,7 +735,7 @@ fn project_row(ui: &mut egui::Ui, name: &str, last: &str, mr: bool, cf: bool, on
     if resp.has_focus() {
         p.rect_stroke(rect.expand(2.0), r, Stroke::new(2.0, FOCUS), egui::StrokeKind::Outside);
     }
-    let sub = if last.trim().is_empty() { "ще не публікувався".to_string() } else { format!("остання версія {}", last.trim()) };
+    let sub = if last.trim().is_empty() { i18n::tr("ще не публікувався").to_string() } else { i18n::fmt(i18n::tr("остання версія {}"), &[&last.trim()]) };
     p.text(egui::pos2(rect.left() + 16.0, rect.center().y + 10.0), egui::Align2::LEFT_CENTER, sub, egui::FontId::proportional(12.0), MUTED);
     let mut x = rect.right() - 14.0;
     for (has, name, fg, bg) in [(cf, "CurseForge", CF_ORANGE, CF_BG), (mr, "Modrinth", MR_GREEN, MR_BG)] {
@@ -1383,7 +1383,7 @@ impl App {
             notice_seen: None, update: None, upd_checking: false, upd_applying: false, refreshing: false, upd_err: String::new(), upd_started: false, quit: false,
             notice: match state {
                 Load::Fine => String::new(),
-                Load::Restored => "Конфіг було пошкоджено: налаштування відновлено з резервної копії (config.backup.json), зіпсований файл збережено поруч.".into(),
+                Load::Restored => i18n::tr("Конфіг було пошкоджено: налаштування відновлено з резервної копії (config.backup.json), зіпсований файл збережено поруч.").into(),
                 Load::Recovered =>i18n::tr("Конфіг було пошкоджено: копію збережено в теці конфігу (файл .bak), налаштування скинуто.").into(),
                 Load::ReadOnly => i18n::tr("Не вдалося прочитати конфіг: збереження вимкнено, щоб не перезаписати старі дані. Закрийте програми, що тримають файл, і перезапустіть.").into(),
             },
@@ -2249,7 +2249,7 @@ impl App {
                 ui.add(egui::Image::from_bytes("bytes://modwire-icon.png", include_bytes!("../assets/icon.png").as_slice()).fit_to_exact_size(egui::vec2(72.0, 72.0)).corner_radius(20));
                 ui.add_space(8.0);
                 ui.label(RichText::new(i18n::tr("Додайте свій перший мод")).size(22.0).color(TEXT));
-                ui.label(RichText::new("Один раз вкажіть, де мод є на сайтах, і публікуйте нові версії в Modrinth і CurseForge одним кліком.").color(MUTED).size(HINT_SZ));
+                ui.label(RichText::new(i18n::tr("Один раз вкажіть, де мод є на сайтах, і публікуйте нові версії в Modrinth і CurseForge одним кліком.")).color(MUTED).size(HINT_SZ));
                 ui.add_space(8.0);
                 if icon_btn(ui, Some(Ic::Plus), i18n::tr("btn.add_project"), true).clicked() {
                     self.add_open = true;
@@ -2509,12 +2509,12 @@ impl App {
                             ui.horizontal(|ui| {
                                 draw_icon_inline(ui, Ic::Warn, WARN);
                                 ui.vertical(|ui| {
-                                    ui.label(RichText::new("Потрібен токен Modrinth.").strong().color(TEXT));
-                                    ui.label(RichText::new("Щоб показати список ваших проєктів, вкажіть токен із правами Read user і Read projects.").color(MUTED).size(HINT_SZ));
+                                    ui.label(RichText::new(i18n::tr("Потрібен токен Modrinth.")).strong().color(TEXT));
+                                    ui.label(RichText::new(i18n::tr("Щоб показати список ваших проєктів, вкажіть токен із правами Read user і Read projects.")).color(MUTED).size(HINT_SZ));
                                 });
                             });
                             ui.add_space(6.0);
-                            if ghost_btn(ui, Some(Ic::Gear), "Відкрити налаштування").clicked() {
+                            if ghost_btn(ui, Some(Ic::Gear), i18n::tr("Відкрити налаштування")).clicked() {
                                 (self.tab, self.set_sec) = (Tab::Settings, 0);
                                 self.add_open = false;
                             }
@@ -2533,7 +2533,7 @@ impl App {
                                     hint(ui, i18n::tr("Завантаження…"));
                                 });
                             } else if has_token && self.mr_msg.is_empty() {
-                                hint(ui, "На цьому акаунті Modrinth проєктів не знайдено.");
+                                hint(ui, i18n::tr("На цьому акаунті Modrinth проєктів не знайдено."));
                             }
                         }
                         for (i, p) in self.mr_list.iter().enumerate() {
@@ -2561,7 +2561,7 @@ impl App {
                     let (mut go, mut idr) = (false, None);
                     ui.horizontal(|ui| {
                         let w = (ui.available_width() - 110.0).max(160.0);
-                        idr = Some(ui.add(egui::TextEdit::singleline(&mut self.cf_id).hint_text("123456 або curseforge.com/minecraft/mc-mods/назва").desired_width(w).min_size(egui::vec2(w, 44.0)).align(egui::Align2::LEFT_CENTER)).labelled_by(lid));
+                        idr = Some(ui.add(egui::TextEdit::singleline(&mut self.cf_id).hint_text(i18n::tr("123456 або curseforge.com/minecraft/mc-mods/назва")).desired_width(w).min_size(egui::vec2(w, 44.0)).align(egui::Align2::LEFT_CENTER)).labelled_by(lid));
                         go = ui.add_enabled(id_ok, add_green(i18n::tr("btn.add"))).on_disabled_hover_text(i18n::tr("Введіть ID проєкту або посилання curseforge.com")).clicked();
                     });
                     let idr = idr.expect("поле створено в рядку вище");
@@ -2614,7 +2614,7 @@ impl App {
                     let search_key = self.cfg.curse_core_key.trim().to_string();
                     if search_key.is_empty() {
                         hint(ui, i18n::tr("Пошук за назвою потребує Core API-ключа: вкажіть його в налаштуваннях."));
-                        if ghost_btn(ui, Some(Ic::Gear), "Відкрити налаштування").clicked() {
+                        if ghost_btn(ui, Some(Ic::Gear), i18n::tr("Відкрити налаштування")).clicked() {
                             (self.tab, self.set_sec) = (Tab::Settings, 0);
                             self.add_open = false;
                         }
@@ -2719,7 +2719,7 @@ impl App {
             return Err(i18n::fmt(i18n::tr("Невідома версія Minecraft: {}"), &[&(bad)]));
         }
         if mr && self.cfg.modrinth_token.trim().is_empty() {
-            return Err("Немає токена Modrinth (вкладка «Налаштування»)".into());
+            return Err(i18n::tr("Немає токена Modrinth (вкладка «Налаштування»)").into());
         }
         if cf && self.cfg.curse_token.trim().is_empty() {
             return Err(i18n::tr("Немає токена CurseForge (вкладка «Налаштування»)").into());
@@ -2754,13 +2754,13 @@ impl App {
             format!("{} · {}", self.number.trim(), RELEASE_TYPES[self.release_type]),
             format!("Minecraft {} · {}", self.cfg.last.mc_versions.trim(), loaders_text(&self.cfg.last.loaders)),
             self.changelog.lines().find(|l| !l.trim().is_empty()).map(|l| l.chars().take(80).collect()).unwrap_or_default(),
-            plats.join(" і "),
+            plats.join(i18n::tr(" і ")),
         ]
     }
 
     /// Версії Minecraft: поле і швидкий вибір.
     fn mc_ui(&mut self, ui: &mut egui::Ui, focus: bool) {
-        let lid = field_label(ui, "Версії Minecraft *");
+        let lid = field_label(ui, i18n::tr("Версії Minecraft *"));
         let r = ui.add(egui::TextEdit::singleline(&mut self.cfg.last.mc_versions).hint_text(i18n::tr("напр. 1.20.1, 1.20.2")).desired_width(f32::INFINITY)).labelled_by(lid);
         if focus {
             r.request_focus();
@@ -2771,7 +2771,7 @@ impl App {
     fn mc_chips(&mut self, ui: &mut egui::Ui) {
         let typed = parse_mc(&self.cfg.last.mc_versions);
         if self.mc_all.is_empty() && !typed.is_empty() {
-            ui.label(RichText::new("Версії не звірено зі списком (немає зв'язку з Modrinth), перевірить сервер.").color(MUTED).size(HINT_SZ));
+            ui.label(RichText::new(i18n::tr("Версії не звірено зі списком (немає зв'язку з Modrinth), перевірить сервер.")).color(MUTED).size(HINT_SZ));
         }
         if self.mc_known.is_empty() && self.mc_loading {
             ui.horizontal(|ui| {
@@ -2795,10 +2795,10 @@ impl App {
 
     /// Що публікуємо: мод, ресурс-пак чи датапак. Паки не мають лоадерів: лишається маркер для платформ.
     fn type_ui(&mut self, ui: &mut egui::Ui) {
-        field_label(ui, "Що публікуємо");
+        field_label(ui, i18n::tr("Що публікуємо"));
         let cur = self.pack_kind();
         let busy = self.pending > 0;
-        let kinds = [("Мод", ".jar, потрібен лоадер"), ("Ресурс-пак", ".zip, текстури й звуки"), ("Датапак", ".zip, функції й рецепти")];
+        let kinds = [(i18n::tr("Мод"), i18n::tr(".jar, потрібен лоадер")), (i18n::tr("Ресурс-пак"), i18n::tr(".zip, текстури й звуки")), (i18n::tr("Датапак"), i18n::tr(".zip, функції й рецепти"))];
         ui.add_enabled_ui(!busy, |ui| {
             ui.columns(3, |cols| {
                 for (k, (name, sub)) in kinds.iter().enumerate() {
@@ -2828,17 +2828,17 @@ impl App {
         let r = egui::Modal::new(egui::Id::unique("versions_dialog")).backdrop_color(Color32::from_black_alpha(160)).frame(modal_frame()).show(ctx, |ui| {
             ui.set_width((ctx.content_rect().width() - 80.0).clamp(300.0, 480.0));
             ui.horizontal(|ui| {
-                ui.label(title("Версії Minecraft"));
+                ui.label(title(i18n::tr("Версії Minecraft")));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if close_x(ui).clicked() { close = true; }
                 });
             });
             ui.add_space(8.0);
-            let q = ui.add(egui::TextEdit::singleline(&mut self.ver_q).hint_text("Пошук, напр. 1.20").desired_width(f32::INFINITY).min_size(egui::vec2(0.0, CTRL_H)));
-            name_edit(&q, "Пошук версії Minecraft", "Пошук, напр. 1.20", &self.ver_q);
+            let q = ui.add(egui::TextEdit::singleline(&mut self.ver_q).hint_text(i18n::tr("Пошук, напр. 1.20")).desired_width(f32::INFINITY).min_size(egui::vec2(0.0, CTRL_H)));
+            name_edit(&q, i18n::tr("Пошук версії Minecraft"), i18n::tr("Пошук, напр. 1.20"), &self.ver_q);
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                for (i, l) in ["Релізи", "Знімки", "Усі"].iter().enumerate() {
+                for (i, l) in [i18n::tr("Релізи"), i18n::tr("Знімки"), i18n::tr("Усі")].iter().enumerate() {
                     if choice(ui, self.ver_filter == i as u8, l).clicked() { self.ver_filter = i as u8; }
                 }
             });
@@ -2852,14 +2852,14 @@ impl App {
             let list: Vec<&String> = pool.into_iter().filter(|v| needle.is_empty() || v.to_lowercase().contains(&needle)).collect();
             egui::ScrollArea::vertical().id_salt("ver_list").max_height((ctx.content_rect().height() - 300.0).clamp(160.0, 420.0)).auto_shrink([false, true]).show(ui, |ui| {
                 if list.is_empty() {
-                    hint(ui, if all.is_empty() { "Список версій ще не завантажено (немає зв'язку з Modrinth). Можна вписати версії вручну в полі." } else { "Нічого не знайдено." });
+                    hint(ui, if all.is_empty() { i18n::tr("Список версій ще не завантажено (немає зв'язку з Modrinth). Можна вписати версії вручну в полі.") } else { i18n::tr("Нічого не знайдено.") });
                 }
                 let mut last = String::new();
                 for v in list.iter().copied() {
                     let g = mc_group(v);
                     if g != last {
                         ui.add_space(6.0);
-                        ui.label(RichText::new(&g).color(MUTED).size(12.0).strong());
+                        ui.label(RichText::new(i18n::tr_owned(&g)).color(MUTED).size(12.0).strong());
                         last = g;
                     }
                     let on = sel.contains(v);
@@ -2870,10 +2870,10 @@ impl App {
             });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                hint(ui, &format!("Обрано: {}", sel.len()));
+                hint(ui, &i18n::fmt(i18n::tr("Обрано: {}"), &[&sel.len()]));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add(primary("Готово")).clicked() { close = true; }
-                    if ghost_btn(ui, None, "Очистити").clicked() { sel.clear(); }
+                    if ui.add(primary(i18n::tr("btn.done"))).clicked() { close = true; }
+                    if ghost_btn(ui, None, i18n::tr("Очистити")).clicked() { sel.clear(); }
                 });
             });
         });
@@ -3217,17 +3217,17 @@ impl App {
                 if let Some(i) = self.sel.filter(|i| *i < self.cfg.projects.len()) {
                     ui.add_space(4.0);
                     let lid = field_label(ui, i18n::tr("Шаблон назви версії (для цього проєкту)"));
-                    let tr = ui.add(egui::TextEdit::singleline(&mut self.cfg.projects[i].name_template).hint_text("напр. {project} {version} для {mc}").desired_width(f32::INFINITY)).labelled_by(lid);
+                    let tr = ui.add(egui::TextEdit::singleline(&mut self.cfg.projects[i].name_template).hint_text(i18n::tr("напр. {project} {version} для {mc}")).desired_width(f32::INFINITY)).labelled_by(lid);
                     if tr.lost_focus() {
                         self.save();
                     }
                     if self.name.trim().is_empty() && !self.cfg.projects[i].name_template.trim().is_empty() {
                         hint(ui, &i18n::fmt(i18n::tr("Назва буде: {}"), &[&(self.release().name)]));
                     } else {
-                        hint(ui, "Підставляється, коли «Назва» порожня. Підстановки: {project} {version} {mc} {loaders} {date}");
+                        hint(ui, i18n::tr("Підставляється, коли «Назва» порожня. Підстановки: {project} {version} {mc} {loaders} {date}"));
                     }
                 }
-                field_label(ui, "Тип релізу");
+                field_label(ui, i18n::tr("Тип релізу"));
                 ui.horizontal_wrapped(|ui| {
                     for (i, r) in RELEASE_TYPES.iter().enumerate() {
                         if choice(ui, self.release_type == i, r).clicked() {
@@ -3243,15 +3243,15 @@ impl App {
                 ui.add_space(8.0);
                 self.mc_ui(ui, focus == Some(3));
                 ui.horizontal(|ui| {
-                    if ghost_btn(ui, Some(Ic::File), "Обрати версії…").clicked() { self.ver_open = true; }
-                    hint(ui, &format!("Обрано: {}", parse_mc(&self.cfg.last.mc_versions).len()));
+                    if ghost_btn(ui, Some(Ic::File), i18n::tr("Обрати версії…")).clicked() { self.ver_open = true; }
+                    hint(ui, &i18n::fmt(i18n::tr("Обрано: {}"), &[&parse_mc(&self.cfg.last.mc_versions).len()]));
                 });
                 self.mc_chips(ui);
                 ui.add_space(8.0);
                 if self.pack_kind() == 0 {
                     self.loaders_ui(ui);
                 } else {
-                    banner(ui, Kind::Info, "Лоадери не потрібні: ресурс-паки й датапаки працюють без лоадера. Платформи позначать файл автоматично.");
+                    banner(ui, Kind::Info, i18n::tr("Лоадери не потрібні: ресурс-паки й датапаки працюють без лоадера. Платформи позначать файл автоматично."));
                 }
                 self.step_nav(ui);
             }); }
@@ -3530,7 +3530,7 @@ impl App {
                             if open {
                                 hint(ui, e);
                             }
-                            if e.contains("перевірте на сайті") || e.contains("check the site") {
+                            if e.contains("перевірте на сайті") || e.contains("check the site") || e.contains("проверьте на сайте") {
                                 // запит міг дійти до сервера: даємо посилання й попереджаємо про дубль
                                 hint(ui, i18n::tr("Файл міг уже потрапити на сайт. Перевірте список версій, перш ніж публікувати повторно, щоб не було дубля."));
                                 let proj = self.sel.and_then(|i| self.cfg.projects.get(i));
@@ -3562,7 +3562,7 @@ impl App {
         let why = if busy { i18n::tr("Триває публікація").to_string() } else { ready.as_ref().err().cloned().unwrap_or_default() };
         let can = !busy && ready.is_ok();
         let failed: Vec<&str> = [("Modrinth", &self.mr_res), ("CurseForge", &self.cf_res)].into_iter().filter(|(_, r)| matches!(r, Some(Err(_)))).map(|(n, _)| n).collect();
-        let label = if busy { i18n::tr("Публікація…").to_string() } else if can && self.armed() { i18n::tr("Ще раз Ctrl+Enter — опублікувати").to_string() } else if !failed.is_empty() && can { i18n::fmt(i18n::tr("Повторити: {}"), &[&(failed.join(" і "))]) } else { i18n::tr("btn.publish").to_string() };
+        let label = if busy { i18n::tr("Публікація…").to_string() } else if can && self.armed() { i18n::tr("Ще раз Ctrl+Enter — опублікувати").to_string() } else if !failed.is_empty() && can { i18n::fmt(i18n::tr("Повторити: {}"), &[&(failed.join(i18n::tr(" і ")))]) } else { i18n::tr("btn.publish").to_string() };
         let mk =|| primary(&label).min_size(egui::vec2(if narrow { 150.0 } else { 220.0 }, if narrow { 38.0 } else { 44.0 }));
         // у вузькому вікні — один рядок (підсумок і кнопка); два рядки лише під час публікації, де є кнопки «Скасувати»
         if card {
@@ -3617,7 +3617,7 @@ impl App {
                     let (mr_left, cf_left) = (mr && !matches!(self.mr_res, Some(Ok(_))), cf && !matches!(self.cf_res, Some(Ok(_))));
                     let (mr0, cf0) = (mr, cf);
                     let (mr, cf) = if mr_left || cf_left { (mr_left, cf_left) } else { (mr, cf) };
-                    let to = match (mr, cf) { (true, true) => "Modrinth і CurseForge", (true, false) => "Modrinth", _ => "CurseForge" };
+                    let to = match (mr, cf) { (true, true) => i18n::tr("Modrinth і CurseForge"), (true, false) => "Modrinth", _ => "CurseForge" };
                     let txt = p.map_or_else(String::new, |p| format!("{} {} → {}", p.name, self.number.trim(), to));
                     let warns = self.pre_warnings(mr0, cf0);
                     // рядки один під одним: у вузькому вікні текст не обрізається збоку від кнопки
@@ -3644,7 +3644,7 @@ impl App {
                 Err(e) => {
                     ui.label(RichText::new(i18n::fmt(i18n::tr("Крок {} з 6"), &[&(cur)])).color(MUTED).size(HINT_SZ));
                     icon_label(ui, Ic::Warn, WARN, &i18n::fmt(i18n::tr("Ще не готово: {}"), &[&(e)]));
-                    if e.contains("Немає токена") {
+                    if e.contains(i18n::tr("Немає токена Modrinth (вкладка «Налаштування»)")) {
                         if ghost_btn(ui, Some(Ic::Gear), i18n::tr("До налаштувань")).clicked() {
                             (self.tab, self.set_sec) = (Tab::Settings, 0);
                         }
@@ -3873,7 +3873,7 @@ impl App {
     // ---------- Налаштування ----------
     fn settings_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.heading(i18n::tr("nav.settings"));
-        hint(ui, "Зміни зберігаються одразу. Токени лишаються на цьому комп'ютері.");
+        hint(ui, i18n::tr("Зміни зберігаються одразу. Токени лишаються на цьому комп'ютері."));
         ui.add_space(12.0);
         let mut changed = false;
         self.set_sec = self.set_sec.min(4);
@@ -3912,21 +3912,21 @@ impl App {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 match self.set_sec {
                     0 => {
-                        sec_head(ui, i18n::tr("Облікові записи"), "Токени платформ, на які ви публікуєте.");
+                        sec_head(ui, i18n::tr("Облікові записи"), i18n::tr("Токени платформ, на які ви публікуєте."));
                         self.mr_card(ui, ctx, &mut changed);
                         ui.add_space(12.0);
                         self.cf_card(ui, ctx, &mut changed);
                     }
-                    1 => { sec_head(ui, i18n::tr("Дані"), "Список проєктів без токенів можна перенести на інший комп'ютер."); self.data_card(ui, ctx) }
-                    2 => { sec_head(ui, i18n::tr("Оновлення"), "Застосунок перевіряє нові версії на GitHub."); self.update_ui(ui, ctx); self.updates_card(ui, ctx) }
-                    3 => { sec_head(ui, i18n::tr("Безпека"), "Де лежать ваші токени і як їх прибрати."); self.security_card(ui, &mut changed) }
+                    1 => { sec_head(ui, i18n::tr("Дані"), i18n::tr("Список проєктів без токенів можна перенести на інший комп'ютер.")); self.data_card(ui, ctx) }
+                    2 => { sec_head(ui, i18n::tr("Оновлення"), i18n::tr("Застосунок перевіряє нові версії на GitHub.")); self.update_ui(ui, ctx); self.updates_card(ui, ctx) }
+                    3 => { sec_head(ui, i18n::tr("Безпека"), i18n::tr("Де лежать ваші токени і як їх прибрати.")); self.security_card(ui, &mut changed) }
                     _ => {
                         ui.horizontal(|ui| {
                             ui.add(egui::Image::from_bytes("bytes://modwire-icon.png", include_bytes!("../assets/icon.png").as_slice()).fit_to_exact_size(egui::vec2(48.0, 48.0)).corner_radius(13));
                             ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 2.0;
                                 ui.label(RichText::new(format!("Modwire {}", env!("CARGO_PKG_VERSION"))).size(20.0).color(TEXT));
-                                hint(ui, "Публікація версій модів на Modrinth і CurseForge.");
+                                hint(ui, i18n::tr("Публікація версій модів на Modrinth і CurseForge."));
                             });
                         });
                         ui.add_space(12.0);
@@ -3943,13 +3943,13 @@ impl App {
     fn mr_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, changed: &mut bool) {
         card(ui, |ui| {
             ui.set_width(ui.available_width());
-            acc_head(ui, "Modrinth", MR_GREEN, &self.cfg.modrinth_token, "1. Увійдіть на Modrinth.\n2. Сторінка Personal access tokens > «Create a PAT».\n3. Дайте право Create versions (і Read user, Read projects для списку проєктів).\n4. Скопіюйте токен і вставте сюди.", "https://modrinth.com/settings/pats");
+            acc_head(ui, "Modrinth", MR_GREEN, &self.cfg.modrinth_token, i18n::tr("1. Увійдіть на Modrinth.\n2. Сторінка Personal access tokens > «Create a PAT».\n3. Дайте право Create versions (і Read user, Read projects для списку проєктів).\n4. Скопіюйте токен і вставте сюди."), "https://modrinth.com/settings/pats");
             ui.add_space(6.0);
             // права звичайним текстом з поясненням (назви API лишаються буквальними): рамки-чипи читалися як кнопки
             hint(ui, i18n::tr("Потрібні права: створення версій (Create versions), читання профілю (Read user), читання проєктів (Read projects)."));
             ui.add_space(8.0);
             let checking = self.check_msg == Chk::Checking;
-            let (edited, go) = token_row(ui, "Токен", &mut self.cfg.modrinth_token, &mut self.show_tokens, checking, "Перевірити токен Modrinth");
+            let (edited, go) = token_row(ui, i18n::tr("Токен"), &mut self.cfg.modrinth_token, &mut self.show_tokens, checking, i18n::tr("Перевірити токен Modrinth"));
             if edited {
                 self.cfg.modrinth_checked = 0;
                 *changed = true;
@@ -3961,7 +3961,7 @@ impl App {
                 } else {
                     self.check_msg = Chk::Checking;
                     // у помилці — довжина й префікс токена (без самого токена): видно, чи вставлено саме токен Modrinth (64 символи, mrp_…)
-                    let note = format!(" [довжина токена: {}, починається з mrp_: {}]", t.chars().count(), if t.starts_with("mrp_") { "так" } else { "ні" });
+                    let note = i18n::fmt(i18n::tr(" [довжина токена: {}, починається з mrp_: {}]"), &[&t.chars().count(), &if t.starts_with("mrp_") { i18n::tr("так") } else { i18n::tr("ні") }]);
                     self.spawn(ctx, move || Msg::Check(masked(modrinth_token_check(&t).map_err(|e| e + &note), &[t.as_str()])));
                 }
             }
@@ -3972,11 +3972,11 @@ impl App {
     fn cf_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, changed: &mut bool) {
         card(ui, |ui| {
             ui.set_width(ui.available_width());
-            acc_head(ui, "CurseForge", CF_ORANGE, &self.cfg.curse_token, "1. Увійдіть на CurseForge.\n2. Account > API Tokens.\n3. Створіть токен (Generate token) і скопіюйте.\n4. Вставте сюди.", "https://www.curseforge.com/account/api-tokens");
+            acc_head(ui, "CurseForge", CF_ORANGE, &self.cfg.curse_token, i18n::tr("1. Увійдіть на CurseForge.\n2. Account > API Tokens.\n3. Створіть токен (Generate token) і скопіюйте.\n4. Вставте сюди."), "https://www.curseforge.com/account/api-tokens");
             hint(ui, i18n::tr("Токен для завантаження файлів (Upload API token): його видають у налаштуваннях облікового запису CurseForge."));
             ui.add_space(8.0);
             let checking = self.cf_msg == Chk::Checking;
-            let (edited, go) = token_row(ui, i18n::tr("Токен завантаження"), &mut self.cfg.curse_token, &mut self.show_tokens, checking, "Перевірити токен CurseForge");
+            let (edited, go) = token_row(ui, i18n::tr("Токен завантаження"), &mut self.cfg.curse_token, &mut self.show_tokens, checking, i18n::tr("Перевірити токен CurseForge"));
             if edited {
                 self.cfg.curse_checked = 0;
                 *changed = true;
@@ -3996,13 +3996,13 @@ impl App {
                 ui.label(RichText::new(i18n::tr("Core API-ключ")).color(TEXT).size(14.5));
                 badge(ui, i18n::tr("Необов'язково"), MUTED);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    link(ui, "1. Увійдіть у CurseForge for Studios console.\n2. Розділ API keys > скопіюйте ключ.\n3. Вставте сюди.", "https://console.curseforge.com/#/api-keys");
+                    link(ui, i18n::tr("1. Увійдіть у CurseForge for Studios console.\n2. Розділ API keys > скопіюйте ключ.\n3. Вставте сюди."), "https://console.curseforge.com/#/api-keys");
                 });
             });
             hint(ui, i18n::tr("Лише для назви й іконки проєкту під час додавання."));
             ui.add_space(8.0);
             let checking = self.key_msg == Chk::Checking;
-            let (edited, go) = token_row(ui, "Ключ", &mut self.cfg.curse_core_key, &mut self.show_tokens, checking, "Перевірити Core API-ключ");
+            let (edited, go) = token_row(ui, i18n::tr("Ключ"), &mut self.cfg.curse_core_key, &mut self.show_tokens, checking, i18n::tr("Перевірити Core API-ключ"));
             if edited {
                 self.cfg.core_checked = 0;
                 *changed = true;
@@ -4024,10 +4024,10 @@ impl App {
         card(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.set_width(ui.available_width());
-            let last = if self.cfg.update_checked > 0 { format!("Остання перевірка: {}", ago(self.cfg.update_checked)) } else { "Ще не перевірялось.".to_string() };
+            let last = if self.cfg.update_checked > 0 { i18n::fmt(i18n::tr("Остання перевірка: {}"), &[&ago(self.cfg.update_checked)]) } else { i18n::tr("Ще не перевірялось.").to_string() };
             let busy = self.upd_checking || self.upd_applying;
-            let desc = format!("Modwire {}. {} Оновлення відбувається лише після вашого натискання «Оновити».", env!("CARGO_PKG_VERSION"), last);
-            if setting_row(ui, i18n::tr("Перевірити оновлення"), &desc, |ui| ui.add_enabled_ui(!busy, |ui| icon_btn(ui, Some(Ic::Refresh), if self.upd_checking { i18n::tr("status.checking") } else { "Перевірити" }, false)).inner.clicked()) {
+            let desc = i18n::fmt(i18n::tr("Modwire {}. {} Оновлення відбувається лише після вашого натискання «Оновити»."), &[&env!("CARGO_PKG_VERSION"), &last]);
+            if setting_row(ui, i18n::tr("Перевірити оновлення"), &desc, |ui| ui.add_enabled_ui(!busy, |ui| icon_btn(ui, Some(Ic::Refresh), if self.upd_checking { i18n::tr("status.checking") } else { i18n::tr("btn.check") }, false)).inner.clicked()) {
                 self.upd_checking = true;
                 self.upd_err.clear();
                 self.spawn(ctx, || Msg::Update(check_update(), true));
@@ -4056,7 +4056,7 @@ impl App {
             ui.set_width(ui.available_width());
             ui.label(RichText::new(i18n::tr("Гарячі клавіші (F1 відкриває цей розділ)")).color(TEXT).size(14.5));
             ui.add_space(4.0);
-            for line in [i18n::tr("Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4: Проєкти, Публікація, Історія, Налаштування"), "Ctrl+Enter: опублікувати, коли форму заповнено", "Tab / Shift+Tab: перехід між елементами, Пробіл або Enter: натиснути", "Esc: закрити діалог чи скасувати видалення"] {
+            for line in [i18n::tr("Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4: Проєкти, Публікація, Історія, Налаштування"), i18n::tr("Ctrl+Enter: опублікувати, коли форму заповнено"), i18n::tr("Tab / Shift+Tab: перехід між елементами, Пробіл або Enter: натиснути"), i18n::tr("Esc: закрити діалог чи скасувати видалення")] {
                 hotkey_row(ui, line);
                 ui.add_space(4.0);
             }
@@ -4066,7 +4066,7 @@ impl App {
     fn data_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         card(ui, |ui| {
             ui.set_width(ui.available_width());
-            if setting_row(ui, i18n::tr("Експорт проєктів…").trim_end_matches('…'), "Зберегти список проєктів у файл. Токени в нього не потрапляють.", |ui| ghost_btn(ui, Some(Ic::File), i18n::tr("Експорт проєктів…")).clicked()) {
+            if setting_row(ui, i18n::tr("Експорт проєктів…").trim_end_matches('…'), i18n::tr("Зберегти список проєктів у файл. Токени в нього не потрапляють."), |ui| ghost_btn(ui, Some(Ic::File), i18n::tr("Експорт проєктів…")).clicked()) {
                 let json = export_projects(&self.cfg.projects);
                 self.spawn_opt(ctx, move || {
                     let p = rfd::FileDialog::new().set_file_name("modwire-projects.json").add_filter("JSON", &["json"]).save_file()?;
@@ -4077,7 +4077,7 @@ impl App {
                 });
             }
             row_sep(ui);
-            if setting_row(ui, i18n::tr("Імпорт проєктів…").trim_end_matches('…'), "Доповнює поточний список, а не замінює його.", |ui| ghost_btn(ui, Some(Ic::File), i18n::tr("Імпорт проєктів…")).clicked()) {
+            if setting_row(ui, i18n::tr("Імпорт проєктів…").trim_end_matches('…'), i18n::tr("Доповнює поточний список, а не замінює його."), |ui| ghost_btn(ui, Some(Ic::File), i18n::tr("Імпорт проєктів…")).clicked()) {
                 self.spawn_opt(ctx, || {
                     let p = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file()?;
                     let text = read_text_capped(&p, 2_000_000);
@@ -4089,7 +4089,7 @@ impl App {
             }
             row_sep(ui);
             let refreshing = self.refreshing;
-            if setting_row(ui, i18n::tr("Оновити іконки проєктів"), "Підтягує іконку з Modrinth/CurseForge (потрібен токен або Core API-ключ).", |ui| ui.add_enabled_ui(!refreshing, |ui| ghost_btn(ui, Some(Ic::Refresh), i18n::tr("Оновити іконки проєктів"))).inner.clicked()) {
+            if setting_row(ui, i18n::tr("Оновити іконки проєктів"), i18n::tr("Підтягує іконку з Modrinth/CurseForge (потрібен токен або Core API-ключ)."), |ui| ui.add_enabled_ui(!refreshing, |ui| ghost_btn(ui, Some(Ic::Refresh), i18n::tr("Оновити іконки проєктів"))).inner.clicked()) {
                 self.refreshing = true;
                 let (t, k, ps) = (self.cfg.modrinth_token.trim().to_string(), self.cfg.curse_core_key.trim().to_string(), self.cfg.projects.clone());
                 self.spawn(ctx, move || Msg::Refreshed(refresh_projects(&t, &k, &ps)));
@@ -4114,7 +4114,7 @@ impl App {
                 });
             } else {
                 let has_hist = !self.history.is_empty();
-                if setting_row(ui, i18n::tr("Очистити історію"), "Прибирає записи лише в застосунку, сайти не змінюються.", |ui| ui.add_enabled(has_hist, danger(i18n::tr("Очистити історію"))).clicked()) {
+                if setting_row(ui, i18n::tr("Очистити історію"), i18n::tr("Прибирає записи лише в застосунку, сайти не змінюються."), |ui| ui.add_enabled(has_hist, danger(i18n::tr("Очистити історію"))).clicked()) {
                     self.hist_confirm = true;
                 }
             }
@@ -4142,7 +4142,7 @@ impl App {
                         self.confirm_clear = false;
                     }
                 });
-            } else if setting_row(ui, i18n::tr("Очистити токени"), "Видаляє токени Modrinth, CurseForge і Core API-ключ. Проєкти залишаться.", |ui| ui.add(danger(i18n::tr("Очистити токени"))).clicked()) {
+            } else if setting_row(ui, i18n::tr("Очистити токени"), i18n::tr("Видаляє токени Modrinth, CurseForge і Core API-ключ. Проєкти залишаться."), |ui| ui.add(danger(i18n::tr("Очистити токени"))).clicked()) {
                 self.confirm_clear = true;
             }
         });
