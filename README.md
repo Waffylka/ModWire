@@ -21,15 +21,14 @@ A native desktop app written in Rust ([egui](https://github.com/emilk/egui)). Pi
 
 ## Screenshots
 
-<!-- TODO: add screenshots to docs/screenshots/ and uncomment.
-     Tip: MODWIRE_SHOT_DIR + MODWIRE_CONFIG_DIR save PNGs of the main screens (see Environment variables).
 <p align="center">
   <img src="docs/screenshots/publish.png" width="49%" alt="Publish screen">
   <img src="docs/screenshots/projects.png" width="49%" alt="Projects">
   <img src="docs/screenshots/history.png" width="49%" alt="Publish history">
   <img src="docs/screenshots/settings.png" width="49%" alt="Settings">
 </p>
--->
+
+> Screenshots show the Ukrainian interface.
 
 ## Features
 
