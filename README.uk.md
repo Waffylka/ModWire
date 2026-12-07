@@ -22,6 +22,10 @@
 ## Знімки екрана
 
 <p align="center">
+  <img src="docs/screenshots/demo.gif" width="80%" alt="Публікація однієї версії на Modrinth і CurseForge">
+</p>
+
+<p align="center">
   <img src="docs/screenshots/publish.png" width="49%" alt="Публікація">
   <img src="docs/screenshots/projects.png" width="49%" alt="Проєкти">
   <img src="docs/screenshots/history.png" width="49%" alt="Історія публікацій">
