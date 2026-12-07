@@ -1,4 +1,5 @@
 //! Чиста логіка + мережеві виклики (блокуючі: викликати лише з окремих потоків).
+use crate::i18n::{fmt as tfmt, tr};
 use reqwest::blocking::{multipart, Client};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -132,7 +133,7 @@ pub fn update_visible(version: &str, skipped: &str, manual: bool) -> bool {
 /// М'яке попередження перед публікацією: токен вибраної платформи ще жодного разу не перевіряли (0 = не перевірявся).
 pub fn unchecked_tokens(mr: bool, cf: bool, mr_checked: u64, cf_checked: u64) -> Option<String> {
     let names: Vec<&str> = [(mr && mr_checked == 0, "Modrinth"), (cf && cf_checked == 0, "CurseForge")].into_iter().filter(|x| x.0).map(|x| x.1).collect();
-    (!names.is_empty()).then(|| format!("Токен {} не перевірено: «Налаштування» → «Перевірити».", names.join(" і ")))
+    (!names.is_empty()).then(|| tfmt(tr("Токен {} не перевірено: «Налаштування» → «Перевірити»."), &[&names.join(tr(" і "))]))
 }
 
 /// Прибирає секрети з тексту помилки (сервер може повернути у тілі те, що ми надіслали в заголовку).
@@ -180,7 +181,7 @@ pub fn filter_projects(ps: &[Project], q: &str) -> Vec<usize> {
 /// Копія проєкту в кінець списку (з новим id, назвою «… (копія)», без закріплення). Повертає індекс копії.
 pub fn duplicate_project(cfg: &mut Config, i: usize) -> Option<usize> {
     let mut p = cfg.projects.get(i)?.clone();
-    let base = format!("{} (копія", p.name.trim());
+    let base = tfmt(tr("{} (копія"), &[&p.name.trim()]);
     let mut name = format!("{base})");
     let mut n = 2;
     while cfg.projects.iter().any(|q| q.name == name) {
@@ -222,21 +223,21 @@ pub fn parse_project_link(s: &str) -> Option<Link> {
 /// (id, назва, іконка) проєкту Modrinth за slug або id; токен не обов'язковий (публічні проєкти).
 pub fn modrinth_lookup(token: &str, slug: &str) -> Result<(String, String, String), String> {
     if !slug_ok(slug) {
-        return Err(format!("Некоректний slug «{}»", slug.chars().take(40).collect::<String>()));
+        return Err(tfmt(tr("Некоректний slug «{}»"), &[&slug.chars().take(40).collect::<String>()]));
     }
-    let v = mr_get(&client_t(20)?, token, &format!("/project/{slug}")).map_err(|e| if e.contains("404") { format!("Проєкт «{slug}» не знайдено на Modrinth") } else { e })?;
-    Ok((v["id"].as_str().ok_or("немає id проєкту")?.into(), v["title"].as_str().ok_or("немає назви проєкту")?.into(), v["icon_url"].as_str().unwrap_or("").into()))
+    let v = mr_get(&client_t(20)?, token, &format!("/project/{slug}")).map_err(|e| if e.contains("404") { tfmt(tr("Проєкт «{}» не знайдено на Modrinth"), &[&slug]) } else { e })?;
+    Ok((v["id"].as_str().ok_or(tr("немає id проєкту"))?.into(), v["title"].as_str().ok_or(tr("немає назви проєкту"))?.into(), v["icon_url"].as_str().unwrap_or("").into()))
 }
 
 /// (id, назва, іконка) проєкту CurseForge за slug через Core API (потрібен ключ).
 pub fn curse_lookup_slug(key: &str, slug: &str) -> Result<(String, String, String), String> {
     if !slug_ok(slug) {
-        return Err(format!("Некоректний slug «{}»", slug.chars().take(40).collect::<String>()));
+        return Err(tfmt(tr("Некоректний slug «{}»"), &[&slug.chars().take(40).collect::<String>()]));
     }
     let v = get_json(&client_t(20)?, &format!("{}/v1/mods/search?gameId=432&slug={slug}", core()), ("x-api-key", key))?;
-    let d = v["data"].as_array().and_then(|a| a.first()).ok_or_else(|| format!("Проєкт «{slug}» не знайдено на CurseForge"))?;
-    let (name, icon) = parse_curse_mod(&json!({ "data": d })).ok_or("немає назви проєкту")?;
-    Ok((d["id"].as_u64().ok_or("немає id проєкту")?.to_string(), name, icon))
+    let d = v["data"].as_array().and_then(|a| a.first()).ok_or_else(|| tfmt(tr("Проєкт «{}» не знайдено на CurseForge"), &[&slug]))?;
+    let (name, icon) = parse_curse_mod(&json!({ "data": d })).ok_or(tr("немає назви проєкту"))?;
+    Ok((d["id"].as_u64().ok_or(tr("немає id проєкту"))?.to_string(), name, icon))
 }
 
 /// Результат пошуку за назвою на CurseForge.
@@ -366,7 +367,7 @@ fn migrate(mut c: Config, p: &Path, raw: &str) -> Config {
 /// Ексклюзивне блокування файлом: друга копія не перезапише конфіг. Ok(None) = уже запущено,
 /// Err = блокування неможливе (тоді стартуємо без нього). Тримати живим до виходу.
 pub fn single_instance_lock() -> Result<Option<std::fs::File>, String> {
-    let dir = config_path().and_then(|p| p.parent().map(Path::to_path_buf)).ok_or("немає теки конфігу")?;
+    let dir = config_path().and_then(|p| p.parent().map(Path::to_path_buf)).ok_or(tr("немає теки конфігу"))?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     lock_at(&dir.join(".lock"))
 }
@@ -562,13 +563,13 @@ fn csv_row(e: &Value) -> String {
 /// Експортує ВСЮ історію з файлу в CSV потоково (рядок за рядком, без читання файлу в пам'ять); від старих до нових.
 /// Пошкоджені рядки пропускаються. Повертає кількість записів.
 pub fn history_export_to(dst: &Path) -> Result<usize, String> {
-    let src = history_path().ok_or("немає теки даних")?;
+    let src = history_path().ok_or(tr("немає теки даних"))?;
     history_export_at(&src, dst)
 }
 
 fn history_export_at(src: &Path, dst: &Path) -> Result<usize, String> {
     use std::io::{BufRead, Write};
-    let mut out = std::io::BufWriter::new(std::fs::File::create(dst).map_err(|e| format!("Не вдалося створити файл: {e}"))?);
+    let mut out = std::io::BufWriter::new(std::fs::File::create(dst).map_err(|e| tfmt(tr("Не вдалося створити файл: {}"), &[&e]))?);
     out.write_all(CSV_HEAD.as_bytes()).map_err(|e| e.to_string())?;
     let mut n = 0;
     if let Ok(f) = std::fs::File::open(src) {
@@ -588,9 +589,9 @@ fn history_export_at(src: &Path, dst: &Path) -> Result<usize, String> {
 pub fn ago(t: u64) -> String {
     let d = now_secs().saturating_sub(t);
     match d {
-        0..=59 => "щойно".into(),
-        60..=3599 => format!("{} хв тому", d / 60),
-        3600..=86399 => format!("{} год тому", d / 3600),
+        0..=59 => tr("щойно").into(),
+        60..=3599 => tfmt(tr("{} хв тому"), &[&(d / 60)]),
+        3600..=86399 => tfmt(tr("{} год тому"), &[&(d / 3600)]),
         _ => {
             let (y, m, day) = ymd(t);
             format!("{day:02}.{m:02}.{y} UTC")
@@ -627,12 +628,12 @@ fn write_atomic(p: &Path, data: &[u8]) -> std::io::Result<()> {
 }
 
 pub fn save_config(cfg: &Config) -> Result<(), String> {
-    save_to(&config_path().ok_or("немає теки конфігу")?, cfg)
+    save_to(&config_path().ok_or(tr("немає теки конфігу"))?, cfg)
 }
 
 /// Атомарний запис; попередній чинний конфіг лишається як config.backup.json.
 pub fn save_to(p: &Path, cfg: &Config) -> Result<(), String> {
-    std::fs::create_dir_all(p.parent().ok_or("немає теки конфігу")?).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(p.parent().ok_or(tr("немає теки конфігу"))?).map_err(|e| e.to_string())?;
     let s = serde_json::to_string_pretty(cfg).map_err(|e| e.to_string())?;
     if [&cfg.modrinth_token, &cfg.curse_token, &cfg.curse_core_key].iter().all(|t| t.trim().is_empty()) {
         // токенів немає (напр. після «Очистити токени»): копії з токенами не лишаємо
@@ -652,9 +653,9 @@ pub fn export_projects(projects: &[Project]) -> String {
 
 /// Розбирає експорт (або повний config.json) у список проєктів; токени ігноруються.
 pub fn parse_projects_file(s: &str) -> Result<Vec<Project>, String> {
-    let v: Value = serde_json::from_str(s).map_err(|e| format!("не JSON: {e}"))?;
+    let v: Value = serde_json::from_str(s).map_err(|e| tfmt(tr("не JSON: {}"), &[&e]))?;
     let list = if v.is_array() { v } else { v["projects"].clone() };
-    let ps: Vec<Project> = serde_json::from_value(list).map_err(|_| "У файлі немає списку проєктів".to_string())?;
+    let ps: Vec<Project> = serde_json::from_value(list).map_err(|_| tr("У файлі немає списку проєктів").to_string())?;
     // секретоподібні поля з чужого файлу не потрапляють у наш конфіг
     Ok(ps.iter().map(strip_secrets).filter(|p| !p.name.trim().is_empty() || !p.modrinth_id.is_empty() || !p.curse_id.is_empty()).collect())
 }
@@ -716,19 +717,19 @@ pub const MAX_EXTRA: usize = 3;
 fn check_extra(e: &Path, main: &Path) -> Result<(), String> {
     let name = e.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     if !e.is_file() {
-        return Err(format!("Додатковий файл «{name}» не існує"));
+        return Err(tfmt(tr("Додатковий файл «{}» не існує"), &[&name]));
     }
     let ext = e.extension().and_then(|x| x.to_str()).unwrap_or("").to_lowercase();
     if !["jar", "zip"].contains(&ext.as_str()) {
-        return Err(format!("Додатковий файл «{name}»: дозволені лише .jar і .zip"));
+        return Err(tfmt(tr("Додатковий файл «{}»: дозволені лише .jar і .zip"), &[&name]));
     }
     match std::fs::metadata(e).map(|m| m.len()) {
-        Ok(0) => return Err(format!("Додатковий файл «{name}» порожній (0 байт)")),
-        Ok(n) if n > MAX_FILE => return Err(format!("Додатковий файл «{name}» завеликий ({} МБ): ліміт {} МБ", n >> 20, MAX_FILE >> 20)),
+        Ok(0) => return Err(tfmt(tr("Додатковий файл «{}» порожній (0 байт)"), &[&name])),
+        Ok(n) if n > MAX_FILE => return Err(tfmt(tr("Додатковий файл «{}» завеликий ({} МБ): ліміт {} МБ"), &[&name, &(n >> 20), &(MAX_FILE >> 20)])),
         _ => {}
     }
     if e.file_name() == main.file_name() {
-        return Err(format!("Додатковий файл має ту саму назву, що й основний («{name}»): Modrinth таке відхиляє"));
+        return Err(tfmt(tr("Додатковий файл має ту саму назву, що й основний («{}»): Modrinth таке відхиляє"), &[&name]));
     }
     Ok(())
 }
@@ -736,11 +737,11 @@ fn check_extra(e: &Path, main: &Path) -> Result<(), String> {
 /// Короткий підсумок майбутньої відправки для нижньої панелі: що саме піде на сайти.
 pub fn release_summary(project: &str, r: &Release, mr: bool, cf: bool) -> String {
     let mut p = vec![format!("«{}»", display_name(r)), r.release_type.clone(), format!("MC {}", r.mc_versions.join(", ")), r.loaders.join(", ")];
-    p.push(match (mr, cf) { (true, true) => "Modrinth + CurseForge", (true, false) => "Modrinth", (false, true) => "CurseForge", _ => "без платформ" }.into());
+    p.push(match (mr, cf) { (true, true) => "Modrinth + CurseForge", (true, false) => "Modrinth", (false, true) => "CurseForge", _ => tr("без платформ") }.into());
     if mr {
-        if !r.extra_files.is_empty() { p.push(format!("+{} дод. файл(и)", r.extra_files.len())); }
-        if !r.dep_slugs.is_empty() { p.push(format!("залежності: {}", r.dep_slugs.join(", "))); }
-        if r.featured { p.push("рекомендована".into()); }
+        if !r.extra_files.is_empty() { p.push(tfmt(tr("+{} дод. файл(и)"), &[&r.extra_files.len()])); }
+        if !r.dep_slugs.is_empty() { p.push(tfmt(tr("залежності: {}"), &[&r.dep_slugs.join(", ")])); }
+        if r.featured { p.push(tr("рекомендована").into()); }
     }
     format!("{project}: {}", p.join(" · "))
 }
@@ -944,13 +945,13 @@ pub fn compat_warnings(info: &JarInfo, mc: &[String], loaders: &[String]) -> Vec
         let missing: Vec<&String> = loaders.iter().filter(|l| !ok(l.as_str())).collect();
         if !missing.is_empty() {
             let m: Vec<&str> = missing.iter().map(|s| s.as_str()).collect();
-            w.push(format!("Файл виглядає як {}, але вибрано також: {}. Перевірте лоадери.", info.loaders.join("/"), m.join(", ")));
+            w.push(tfmt(tr("Файл виглядає як {}, але вибрано також: {}. Перевірте лоадери."), &[&info.loaders.join("/"), &m.join(", ")]));
         }
     }
     if !info.mc_versions.is_empty() {
         let extra: Vec<&str> = mc.iter().filter(|v| !info.mc_versions.contains(v)).map(String::as_str).collect();
         if !extra.is_empty() {
-            w.push(format!("У файлі вказано Minecraft {}, а вибрано також: {}. Перевірте версії.", info.mc_versions.join(", "), extra.join(", ")));
+            w.push(tfmt(tr("У файлі вказано Minecraft {}, а вибрано також: {}. Перевірте версії."), &[&info.mc_versions.join(", "), &extra.join(", ")]));
         }
     }
     w
@@ -1091,46 +1092,46 @@ const MAX_CHANGELOG: usize = 65536;
 /// Порядок: проєкт+платформа → номер/MC/лоадери → файл існує → розширення.
 pub fn validate(project_ok: bool, any_platform: bool, r: &Release, file: Option<&Path>) -> Result<(), String> {
     if !project_ok {
-        return Err("Оберіть проєкт".into());
+        return Err(tr("Оберіть проєкт").into());
     }
     if !any_platform {
-        return Err("Увімкніть хоча б одну платформу".into());
+        return Err(tr("Увімкніть хоча б одну платформу").into());
     }
     if r.number.trim().is_empty() {
-        return Err("Вкажіть номер версії".into());
+        return Err(tr("Вкажіть номер версії").into());
     }
     if r.number.trim().chars().count() > MAX_NUMBER {
-        return Err(format!("Номер версії задовгий (максимум {MAX_NUMBER} символів)"));
+        return Err(tfmt(tr("Номер версії задовгий (максимум {} символів)"), &[&MAX_NUMBER]));
     }
     if r.changelog.chars().count() > MAX_CHANGELOG {
-        return Err(format!("Changelog задовгий ({} із {MAX_CHANGELOG} символів)", r.changelog.chars().count()));
+        return Err(tfmt(tr("Changelog задовгий ({} із {} символів)"), &[&r.changelog.chars().count(), &MAX_CHANGELOG]));
     }
     if r.mc_versions.is_empty() {
-        return Err("Вкажіть версії Minecraft".into());
+        return Err(tr("Вкажіть версії Minecraft").into());
     }
     if r.loaders.is_empty() {
-        return Err("Оберіть хоча б один лоадер".into());
+        return Err(tr("Оберіть хоча б один лоадер").into());
     }
-    let f = file.ok_or("Оберіть файл")?;
+    let f = file.ok_or(tr("Оберіть файл"))?;
     if r.extra_files.len() > MAX_EXTRA {
-        return Err(format!("Додаткових файлів не більше {MAX_EXTRA}"));
+        return Err(tfmt(tr("Додаткових файлів не більше {}"), &[&MAX_EXTRA]));
     }
     if !f.is_file() {
-        return Err("Файл не існує".into());
+        return Err(tr("Файл не існує").into());
     }
     let ext = f.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
     if !["jar", "zip", "mrpack"].contains(&ext.as_str()) {
-        return Err("Дозволені лише .jar, .zip, .mrpack".into());
+        return Err(tr("Дозволені лише .jar, .zip, .mrpack").into());
     }
     match std::fs::metadata(f).map(|m| m.len()) {
-        Ok(0) => return Err("Файл порожній (0 байт)".into()),
-        Ok(n) if n > MAX_FILE => return Err(format!("Файл завеликий ({} МБ): ліміт платформ {} МБ", n >> 20, MAX_FILE >> 20)),
+        Ok(0) => return Err(tr("Файл порожній (0 байт)").into()),
+        Ok(n) if n > MAX_FILE => return Err(tfmt(tr("Файл завеликий ({} МБ): ліміт платформ {} МБ"), &[&(n >> 20), &(MAX_FILE >> 20)])),
         _ => {}
     }
     for (k, e) in r.extra_files.iter().enumerate() {
         check_extra(e, f)?;
         if r.extra_files[..k].iter().any(|o| o.file_name() == e.file_name()) {
-            return Err("Серед додаткових файлів є однакові назви".into());
+            return Err(tr("Серед додаткових файлів є однакові назви").into());
         }
     }
     Ok(())
@@ -1189,17 +1190,17 @@ pub fn resolve_curse_ids(types: &Value, versions: &Value, mc: &[String], loaders
     for m in mc {
         match find(&|t| mc_types.contains(&t), m) {
             Some(id) => ids.push(id),
-            None => missing.push(format!("версію MC {m}")),
+            None => missing.push(tfmt(tr("версію MC {}"), &[&m])),
         }
     }
     // ресурспаки й датапаки на CurseForge мають лише версії Minecraft, без модлоадера
     for l in loaders.iter().filter(|l| !is_pack_loader(l)) {
         match find(&|t| Some(t) == loader_type, l) {
             Some(id) => ids.push(id),
-            None => missing.push(format!("лоадер {l}")),
+            None => missing.push(tfmt(tr("лоадер {}"), &[&l])),
         }
     }
-    if missing.is_empty() { Ok(ids) } else { Err(format!("CurseForge не знає: {}", missing.join(", "))) }
+    if missing.is_empty() { Ok(ids) } else { Err(tfmt(tr("CurseForge не знає: {}"), &[&missing.join(", ")])) }
 }
 
 pub struct MrProject {
@@ -1357,7 +1358,7 @@ fn client_with(secs: u64, redirect: reqwest::redirect::Policy) -> Result<Client,
 
 /// Помилка під час/після відправки: сервер міг прийняти файл.
 fn sent_err(e: reqwest::Error) -> String {
-    format!("{e}. Файл міг бути завантажений — перевірте на сайті перед повтором")
+    tfmt(tr("{}. Файл міг бути завантажений — перевірте на сайті перед повтором"), &[&e])
 }
 
 const NET_ADVICE: &str = "Немає зв'язку з сервером (мережа або таймаут). Перевірте інтернет, VPN, проксі чи брандмауер і спробуйте ще раз.";
@@ -1392,14 +1393,14 @@ fn json_of(resp: reqwest::blocking::Response) -> Result<Value, String> {
     let mut buf = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(resp, MAX_BODY + 1), &mut buf).map_err(|e| format!("{} ({e})", net_advice()))?;
     if buf.len() as u64 > MAX_BODY {
-        return Err("Відповідь сервера завелика: схоже на збій сервісу чи сторінку проксі. Спробуйте пізніше".into());
+        return Err(tr("Відповідь сервера завелика: схоже на збій сервісу чи сторінку проксі. Спробуйте пізніше").into());
     }
     let body = String::from_utf8_lossy(&buf).into_owned();
     if !st.is_success() {
-        let wait = retry.filter(|_| st.as_u16() == 429).map_or(String::new(), |s| format!(" Зачекайте {s} с."));
+        let wait = retry.filter(|_| st.as_u16() == 429).map_or(String::new(), |s| tfmt(tr(" Зачекайте {} с."), &[&s]));
         return Err(format!("{}.{wait} (HTTP {st}: {})", human(st), api_msg(&body)));
     }
-    serde_json::from_str(&body).map_err(|e| format!("Сервер повернув не те, що очікувалось (можливо, сторінка проксі чи збій сервісу): {e}. Спробуйте пізніше"))
+    serde_json::from_str(&body).map_err(|e| tfmt(tr("Сервер повернув не те, що очікувалось (можливо, сторінка проксі чи збій сервісу): {}. Спробуйте пізніше"), &[&e]))
 }
 
 /// GET із повтором (до 3 спроб) для збоїв мережі, 429 і 5xx. Лише для читання: POST-завантаження не повторюємо.
@@ -1430,11 +1431,11 @@ fn mr_get(c: &Client, token: &str, path: &str) -> Result<Value, String> {
 /// може лишатися робочим для публікації за ID, тому це попередження, а не помилка.
 pub fn modrinth_token_check(token: &str) -> Result<String, String> {
     let c = client_get()?;
-    let (id, name) = parse_user(&mr_get(&c, token, "/user")?).ok_or("немає id користувача")?;
+    let (id, name) = parse_user(&mr_get(&c, token, "/user")?).ok_or(tr("немає id користувача"))?;
     Ok(match mr_get(&c, token, &format!("/user/{id}/projects")) {
-        Ok(v) => format!("{name}, проєктів: {}", v.as_array().map_or(0, Vec::len)),
-        Err(e) if e.contains("Токен недійсний") || e.contains("Немає доступу") => {
-            format!("{name}. Увага: токен не читає список проєктів (немає права PROJECT_READ). Публікація за ID можлива, якщо є право створення версій (VERSION_CREATE)")
+        Ok(v) => tfmt(tr("{}, проєктів: {}"), &[&name, &v.as_array().map_or(0, Vec::len)]),
+        Err(e) if e.contains(human(reqwest::StatusCode::UNAUTHORIZED)) || e.contains(human(reqwest::StatusCode::FORBIDDEN)) => {
+            tfmt(tr("{}. Увага: токен не читає список проєктів (немає права PROJECT_READ). Публікація за ID можлива, якщо є право створення версій (VERSION_CREATE)"), &[&name])
         }
         Err(e) => return Err(e),
     })
@@ -1443,31 +1444,31 @@ pub fn modrinth_token_check(token: &str) -> Result<String, String> {
 /// Перевірка доступу до конкретного проєкту CurseForge через Core API-ключ: проєкт існує і його видно.
 pub fn curse_project_check(key: &str, id: &str) -> Result<String, String> {
     let (name, _) = curse_mod_info(key, id)?;
-    Ok(format!("проєкт «{name}» знайдено"))
+    Ok(tfmt(tr("проєкт «{}» знайдено"), &[&name]))
 }
 
 /// Перевірка upload-токена: ендпоінт версій вимагає чинний X-Api-Token.
 pub fn curse_token_check(token: &str) -> Result<String, String> {
     let r = client_get()?.get(format!("{}/api/game/version-types", cf())).header("X-Api-Token", token).send();
-    json_of(r.map_err(net_err)?).map(|_| "токен приймається (дійсний для завантаження файлів)".to_string())
+    json_of(r.map_err(net_err)?).map(|_| tr("токен приймається (дійсний для завантаження файлів)").to_string())
 }
 
 /// Перевірка Core API-ключа запитом про гру Minecraft (id 432).
 pub fn curse_key_check(key: &str) -> Result<String, String> {
     let r = client_get()?.get(format!("{}/v1/games/432", core())).header("x-api-key", key).send();
-    json_of(r.map_err(net_err)?).map(|_| "ключ приймається".to_string())
+    json_of(r.map_err(net_err)?).map(|_| tr("ключ приймається").to_string())
 }
 
 pub fn modrinth_projects(token: &str) -> Result<Vec<MrProject>, String> {
     let c = client()?;
-    let (id, _) = parse_user(&mr_get(&c, token, "/user")?).ok_or("немає id користувача")?;
+    let (id, _) = parse_user(&mr_get(&c, token, "/user")?).ok_or(tr("немає id користувача"))?;
     Ok(parse_projects(&mr_get(&c, token, &format!("/user/{id}/projects"))?))
 }
 
 /// (назва, url іконки) проєкту Modrinth за id/slug.
 fn modrinth_project_info_with(c: &Client, token: &str, id: &str) -> Result<(String, String), String> {
     let v = mr_get(c, token, &format!("/project/{id}"))?;
-    Ok((v["title"].as_str().ok_or("немає назви проєкту")?.into(), v["icon_url"].as_str().unwrap_or("").into()))
+    Ok((v["title"].as_str().ok_or(tr("немає назви проєкту"))?.into(), v["icon_url"].as_str().unwrap_or("").into()))
 }
 
 /// Оновлені (modrinth_id, curse_id, назва, іконка) для проєктів, що відповіли; помилки окремих проєктів пропускаються.
@@ -1514,10 +1515,10 @@ pub fn version_warning(number: &str, project: &str, last_number: &str, history: 
         return None;
     }
     if history.iter().any(|e| e["ok"] == true && e["project"] == project && e["number"] == n) {
-        return Some(format!("Версію {n} цього проєкту вже було опубліковано (за історією)."));
+        return Some(tfmt(tr("Версію {} цього проєкту вже було опубліковано (за історією)."), &[&n]));
     }
     let (a, b) = (num_parts(n), num_parts(last_number));
-    (!a.is_empty() && !b.is_empty() && a < b).then(|| format!("Номер {n} менший за попередній {last_number}."))
+    (!a.is_empty() && !b.is_empty() && a < b).then(|| tfmt(tr("Номер {} менший за попередній {}."), &[&n, &last_number]))
 }
 
 pub fn curse_mod_info(key: &str, id: &str) -> Result<(String, String), String> {
@@ -1526,7 +1527,7 @@ pub fn curse_mod_info(key: &str, id: &str) -> Result<(String, String), String> {
 
 fn curse_mod_info_with(c: &Client, key: &str, id: &str) -> Result<(String, String), String> {
     let r = c.get(format!("{}/v1/mods/{id}", core())).header("x-api-key", key).send();
-    parse_curse_mod(&json_of(r.map_err(net_err)?)?).ok_or_else(|| "немає назви мода".into())
+    parse_curse_mod(&json_of(r.map_err(net_err)?)?).ok_or_else(|| tr("немає назви мода").into())
 }
 
 pub fn icon_path(url: &str) -> Option<PathBuf> {
@@ -1551,9 +1552,9 @@ pub fn cache_icon(url: &str) {
         let mut bytes = Vec::new();
         r.take(ICON_MAX + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
         if bytes.len() as u64 > ICON_MAX {
-            return Err("іконка завелика".into());
+            return Err(tr("іконка завелика").into());
         }
-        std::fs::create_dir_all(p.parent().ok_or("немає теки")?).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(p.parent().ok_or(tr("немає теки"))?).map_err(|e| e.to_string())?;
         write_atomic(&p, &bytes).map_err(|e| e.to_string())
     })();
 }
@@ -1574,7 +1575,7 @@ pub fn read_text_capped(p: &Path, max: u64) -> Result<String, String> {
 }
 
 fn file_part(file: &Path, up: &Up) -> Result<multipart::Part, String> {
-    let f = std::fs::File::open(file).map_err(|_| "Файл зник з диска. Оберіть його знову".to_string())?;
+    let f = std::fs::File::open(file).map_err(|_| tr("Файл зник з диска. Оберіть його знову").to_string())?;
     let len = f.metadata().map_err(|e| e.to_string())?.len();
     up.prog.total.store(len, Relaxed);
     up.prog.sent.store(0, Relaxed);
@@ -1589,7 +1590,7 @@ fn file_part(file: &Path, up: &Up) -> Result<multipart::Part, String> {
 
 fn upload_err(e: reqwest::Error, up: &Up) -> String {
     if up.cancel.load(Relaxed) {
-        "Скасовано користувачем. Публікацію не завершено, але перевірте на сайті, чи не з'явилась версія".into()
+        tr("Скасовано користувачем. Публікацію не завершено, але перевірте на сайті, чи не з'явилась версія").into()
     } else {
         sent_err(e)
     }
@@ -1612,7 +1613,7 @@ impl std::io::Read for CancelRead {
 }
 
 fn extra_part(file: &Path, up: &Up) -> Result<multipart::Part, String> {
-    let f = std::fs::File::open(file).map_err(|_| "Додатковий файл зник з диска. Оберіть його знову".to_string())?;
+    let f = std::fs::File::open(file).map_err(|_| tr("Додатковий файл зник з диска. Оберіть його знову").to_string())?;
     let len = f.metadata().map_err(|e| e.to_string())?.len();
     let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "file".into());
     let mime = if file.extension().is_some_and(|e| e.eq_ignore_ascii_case("jar")) { "application/java-archive" } else { "application/zip" };
@@ -1653,23 +1654,25 @@ fn post_upload(url: &str, header: (&str, &str), mut build: impl FnMut() -> Resul
     unreachable!()
 }
 
-const CANCELLED: &str = "Скасовано користувачем до початку відправки файлу. Нічого не опубліковано";
+fn cancelled() -> String {
+    tr("Скасовано користувачем до початку відправки файлу. Нічого не опубліковано").into()
+}
 
 /// Спільна перевірка перед відправкою: файл на місці, не порожній, не більший за ліміт, не скасовано.
 fn preflight(file: &Path, up: &Up) -> Result<(), String> {
-    let len = std::fs::metadata(file).ok().filter(|m| m.is_file()).ok_or("Файл зник з диска. Оберіть його знову")?.len();
+    let len = std::fs::metadata(file).ok().filter(|m| m.is_file()).ok_or(tr("Файл зник з диска. Оберіть його знову"))?.len();
     if len == 0 {
-        return Err("Файл порожній (0 байт)".into());
+        return Err(tr("Файл порожній (0 байт)").into());
     }
     if len > MAX_FILE {
-        return Err(format!("Файл завеликий ({} МБ): ліміт платформ {} МБ", len >> 20, MAX_FILE >> 20));
+        return Err(tfmt(tr("Файл завеликий ({} МБ): ліміт платформ {} МБ"), &[&(len >> 20), &(MAX_FILE >> 20)]));
     }
     let mut magic = [0u8; 2];
     if std::io::Read::read_exact(&mut std::fs::File::open(file).map_err(|e| e.to_string())?, &mut magic).is_err() || &magic != b"PK" {
-        return Err("Файл не схожий на jar/zip-архів (пошкоджений або перейменований)".into());
+        return Err(tr("Файл не схожий на jar/zip-архів (пошкоджений або перейменований)").into());
     }
     if up.cancel.load(Relaxed) {
-        return Err(CANCELLED.into());
+        return Err(cancelled());
     }
     Ok(())
 }
@@ -1681,18 +1684,18 @@ pub fn publish_modrinth(token: &str, project_id: &str, r: &Release, file: &Path,
     }
     let existing = mr_get(&client_get()?, token, &format!("/project/{project_id}/version"))?;
     if existing.as_array().is_some_and(|a| a.iter().any(|v| v["version_number"] == r.number.trim() && v["loaders"].as_array().is_some_and(|l| l.iter().any(|x| r.loaders.iter().any(|y| x == y.as_str()))))) {
-        return Err(format!("версія {} для цього лоадера вже є на Modrinth, пропущено (змініть номер, якщо це нова збірка)", r.number.trim()));
+        return Err(tfmt(tr("версія {} для цього лоадера вже є на Modrinth, пропущено (змініть номер, якщо це нова збірка)"), &[&r.number.trim()]));
     }
     // той самий файл під іншим номером: Modrinth відхилив би його вже після завантаження
     if let Some(v) = sha512_file(file).ok().and_then(|h| version_by_hash(token, &h)).filter(|v| v["project_id"] == project_id) {
-        return Err(format!("цей файл уже опубліковано на Modrinth як версію {} (id {}), пропущено", v["version_number"].as_str().unwrap_or("?"), v["id"].as_str().unwrap_or("?")));
+        return Err(tfmt(tr("цей файл уже опубліковано на Modrinth як версію {} (id {}), пропущено"), &[&v["version_number"].as_str().unwrap_or("?"), &v["id"].as_str().unwrap_or("?")]));
     }
     let mut r = r.clone();
     r.dep_ids.clear();
     let mut missing = vec![];
     for slug in r.dep_slugs.clone().iter().take(MAX_DEPS_SEND) {
         if up.cancel.load(Relaxed) {
-            return Err(CANCELLED.into());
+            return Err(cancelled());
         }
         match modrinth_lookup(token, slug) {
             Ok((id, ..)) => {
@@ -1712,10 +1715,10 @@ pub fn publish_modrinth(token: &str, project_id: &str, r: &Release, file: &Path,
         Ok(form)
     };
     let v = post_upload(&format!("{}/v2/version", mr()), ("Authorization", token), build, up)?;
-    let note = if missing.is_empty() { String::new() } else { format!(" (залежності не знайдено на Modrinth і не додані: {})", missing.join(", ")) };
+    let note = if missing.is_empty() { String::new() } else { tfmt(tr(" (залежності не знайдено на Modrinth і не додані: {})"), &[&missing.join(", ")]) };
     match v["id"].as_str() {
-        Some(id) => Ok(format!("версія {id}{note} https://modrinth.com/project/{project_id}/version/{id}")),
-        None => Ok("версію опубліковано (сервер не повернув id)".into()),
+        Some(id) => Ok(format!("{} https://modrinth.com/project/{project_id}/version/{id}", tfmt(tr("версія {}{}"), &[&id, &note]))),
+        None => Ok(tr("версію опубліковано (сервер не повернув id)").into()),
     }
 }
 
@@ -1735,7 +1738,7 @@ pub fn publish_curse(token: &str, core_key: &str, project_id: &str, r: &Release,
             match get_json(&c, &url, ("x-api-key", core_key)) {
                 Ok(files) => {
                     if curse_has_name(&files, display_name(r)) {
-                        return Err(format!("файл «{}» уже є на CurseForge, пропущено (змініть номер або назву)", display_name(r)));
+                        return Err(tfmt(tr("файл «{}» уже є на CurseForge, пропущено (змініть номер або назву)"), &[&display_name(r)]));
                     }
                     unchecked = false;
                     if files["data"].as_array().map_or(0, |a| a.len()) < 50 {
@@ -1752,14 +1755,13 @@ pub fn publish_curse(token: &str, core_key: &str, project_id: &str, r: &Release,
     let get = |p: &str| get_json(&c, &format!("{}/api/game/{p}", cf()), ("X-Api-Token", token));
     let ids = resolve_curse_ids(&get("version-types")?, &get("versions")?, &r.mc_versions, &r.loaders)?;
     if up.cancel.load(Relaxed) {
-        return Err(CANCELLED.into());
+        return Err(cancelled());
     }
     let meta = curse_metadata(r, &ids).to_string();
     let v = post_upload(&format!("{}/api/projects/{project_id}/upload-file", cf()), ("X-Api-Token", token), || Ok(multipart::Form::new().part("metadata", json_part(&meta)?).part("file", file_part(file, up)?)), up)?;
     Ok(format!(
-        "файл {}{} https://www.curseforge.com/projects/{project_id}",
-        v["id"].as_u64().map_or("(id не повернуто)".to_string(), |i| i.to_string()),
-        if unchecked { " (дубль не перевірено: потрібен чинний Core API-ключ)" } else { "" }
+        "{} https://www.curseforge.com/projects/{project_id}",
+        tfmt(tr("файл {}{}"), &[&v["id"].as_u64().map_or(tr("(id не повернуто)").to_string(), |i| i.to_string()), &if unchecked { tr(" (дубль не перевірено: потрібен чинний Core API-ключ)") } else { "" }])
     ))
 }
 
@@ -1853,7 +1855,7 @@ fn check_repo(repo: &str) -> Result<Option<Update>, String> {
         // GitHub віддає 404, поки в репозиторії немає жодного релізу: оновлень просто немає
         Err(e) if e.contains("(HTTP 404") => return Ok(None),
         Err(e) if e.contains("(HTTP 403") || e.contains("(HTTP 429") => {
-            return Err("GitHub тимчасово обмежив кількість запитів із вашої адреси. Спробуйте за годину або завантажте нову версію зі сторінки релізів".into());
+            return Err(tr("GitHub тимчасово обмежив кількість запитів із вашої адреси. Спробуйте за годину або завантажте нову версію зі сторінки релізів").into());
         }
         Err(e) => return Err(e),
     };
@@ -1934,13 +1936,13 @@ fn clear_update_marker() {
 pub fn rollback_running_at(exe: &Path) -> Result<(), String> {
     let (old, bad) = (exe.with_extension("exe.old"), exe.with_extension("exe.bad"));
     if !old.exists() {
-        return Err("Немає копії попередньої версії для відкату".into());
+        return Err(tr("Немає копії попередньої версії для відкату").into());
     }
     let _ = std::fs::remove_file(&bad);
-    std::fs::rename(exe, &bad).map_err(|e| format!("Не вдалося відкласти поточну версію: {e}"))?;
+    std::fs::rename(exe, &bad).map_err(|e| tfmt(tr("Не вдалося відкласти поточну версію: {}"), &[&e]))?;
     if let Err(e) = std::fs::rename(&old, exe) {
         let _ = std::fs::rename(&bad, exe);
-        return Err(format!("Не вдалося повернути попередню версію: {e}"));
+        return Err(tfmt(tr("Не вдалося повернути попередню версію: {}"), &[&e]));
     }
     clear_update_marker();
     Ok(())
@@ -1953,7 +1955,7 @@ pub fn rollback_running() -> Result<(), String> {
 /// Запускає exe знову (після відкату); `--updated` змушує нову копію дочекатися звільнення блокування.
 pub fn relaunch() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    std::process::Command::new(exe).arg("--updated").spawn().map(|_| ()).map_err(|e| format!("Не вдалося перезапустити: {e}. Запустіть програму вручну."))
+    std::process::Command::new(exe).arg("--updated").spawn().map(|_| ()).map_err(|e| tfmt(tr("Не вдалося перезапустити: {}. Запустіть програму вручну."), &[&e]))
 }
 
 /// Перевіряє завантажений файл: розмір і сигнатура виконуваного файлу Windows («MZ»).
@@ -1976,7 +1978,7 @@ fn sha256_file(p: &Path) -> std::io::Result<String> {
 /// Перевіряє, що в теці exe можна створювати файли (інакше заміна не вдасться, напр. Program Files).
 fn check_writable(dir: &Path) -> Result<(), String> {
     let t = dir.join(format!(".modwire_write_test{}", std::process::id()));
-    std::fs::File::create(&t).map_err(|e| format!("Немає прав на запис у теку програми ({}): {e}. Перемістіть modwire.exe в теку, де можна писати (напр. Документи), або запустіть від імені адміністратора.", dir.display()))?;
+    std::fs::File::create(&t).map_err(|e| tfmt(tr("Немає прав на запис у теку програми ({}): {}. Перемістіть modwire.exe в теку, де можна писати (напр. Документи), або запустіть від імені адміністратора."), &[&dir.display(), &e]))?;
     let _ = std::fs::remove_file(t);
     Ok(())
 }
@@ -1985,17 +1987,17 @@ fn check_writable(dir: &Path) -> Result<(), String> {
 fn rollback_at(exe: &Path) -> Result<(), String> {
     let old = exe.with_extension("exe.old");
     if !old.exists() {
-        return Err("Немає копії попередньої версії для відкату".into());
+        return Err(tr("Немає копії попередньої версії для відкату").into());
     }
     let _ = std::fs::remove_file(exe);
-    std::fs::rename(&old, exe).map_err(|e| format!("Не вдалося повернути попередню версію: {e}. Перейменуйте {} у modwire.exe", old.display()))
+    std::fs::rename(&old, exe).map_err(|e| tfmt(tr("Не вдалося повернути попередню версію: {}. Перейменуйте {} у modwire.exe"), &[&e, &old.display()]))
 }
 
 /// Запускає щойно встановлену копію і чекає кілька секунд: якщо вона одразу аварійно завершилась,
 /// повертає стару версію й повідомляє про це. Ok = нова копія працює, можна виходити.
 pub fn restart_checked() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let mut child = std::process::Command::new(&exe).arg("--updated").spawn().map_err(|e| format!("Оновлено, але не вдалося перезапустити: {e}. Запустіть програму вручну."))?;
+    let mut child = std::process::Command::new(&exe).arg("--updated").spawn().map_err(|e| tfmt(tr("Оновлено, але не вдалося перезапустити: {}. Запустіть програму вручну."), &[&e]))?;
     for _ in 0..16 {
         std::thread::sleep(Duration::from_millis(250));
         if let Ok(Some(st)) = child.try_wait() {
@@ -2003,7 +2005,7 @@ pub fn restart_checked() -> Result<(), String> {
                 return Ok(());
             }
             return Err(match rollback_at(&exe) {
-                Ok(()) => "Нова версія не запустилась; повернуто попередню. Спробуйте пізніше або завантажте оновлення вручну.".into(),
+                Ok(()) => tr("Нова версія не запустилась; повернуто попередню. Спробуйте пізніше або завантажте оновлення вручну.").into(),
                 Err(e) => e,
             });
         }
@@ -2030,12 +2032,12 @@ fn download_to(url: &str, dest: &Path, size: u64) -> Result<(), String> {
     let c = client_open(900)?;
     let resp = c.get(url).send().map_err(net_err)?;
     if !resp.status().is_success() {
-        return Err(format!("Сервер відповів {}", resp.status()));
+        return Err(tfmt(tr("Сервер відповів {}"), &[&resp.status()]));
     }
     UPD_TOTAL.store(if size > 0 { size } else { resp.content_length().unwrap_or(0) }, Relaxed);
     UPD_DONE.store(0, Relaxed);
     let res = (|| {
-        let mut out = std::fs::File::create(dest).map_err(|e| format!("Не вдалося записати файл оновлення поруч із програмою: {e}"))?;
+        let mut out = std::fs::File::create(dest).map_err(|e| tfmt(tr("Не вдалося записати файл оновлення поруч із програмою: {}"), &[&e]))?;
         let (mut src, mut buf, mut n) = (resp.take(UPDATE_MAX + 1), vec![0u8; 64 * 1024], 0u64);
         loop {
             // обрив посеред завантаження: та сама порада про мережу, що й для запиту
@@ -2049,10 +2051,10 @@ fn download_to(url: &str, dest: &Path, size: u64) -> Result<(), String> {
         }
         out.flush().map_err(|e| e.to_string())?;
         if n > UPDATE_MAX {
-            return Err("Файл оновлення завеликий".to_string());
+            return Err(tr("Файл оновлення завеликий").to_string());
         }
         if size > 0 && n != size {
-            return Err(format!("Файл завантажено не повністю ({n} з {size} байт)"));
+            return Err(tfmt(tr("Файл завантажено не повністю ({} з {} байт)"), &[&n, &size]));
         }
         Ok(())
     })();
@@ -2066,10 +2068,10 @@ fn download_to(url: &str, dest: &Path, size: u64) -> Result<(), String> {
 /// Після Ok треба запустити exe знову і вийти. Лише адреси з релізів нашого репозиторію.
 pub fn apply_update(url: &str, size: u64, sha256: &str) -> Result<(), String> {
     if !cfg!(windows) {
-        return Err("Автооновлення працює лише у Windows: завантажте нову версію зі сторінки релізу".into());
+        return Err(tr("Автооновлення працює лише у Windows: завантажте нову версію зі сторінки релізу").into());
     }
     if !trusted_url(url, UPDATE_REPO) {
-        return Err("Недовірена адреса оновлення".into());
+        return Err(tr("Недовірена адреса оновлення").into());
     }
     apply_at(&std::env::current_exe().map_err(|e| e.to_string())?, url, size, sha256)
 }
@@ -2077,9 +2079,9 @@ pub fn apply_update(url: &str, size: u64, sha256: &str) -> Result<(), String> {
 /// Те саме для довільного `exe` (у тестах це тимчасова копія, а не працюючий файл); адресу тут уже не перевіряємо.
 fn apply_at(exe: &Path, url: &str, size: u64, sha256: &str) -> Result<(), String> {
     let (new, old) = (exe.with_extension("exe.new"), exe.with_extension("exe.old"));
-    check_writable(exe.parent().ok_or("немає теки програми")?)?;
+    check_writable(exe.parent().ok_or(tr("немає теки програми"))?)?;
     if UPDATING.swap(true, Relaxed) {
-        return Err("Оновлення вже виконується".into());
+        return Err(tr("Оновлення вже виконується").into());
     }
     clear_update_marker();
     let res = download_to(url, &new, size).and_then(|()| install(exe, &new, &old, sha256));
@@ -2093,24 +2095,24 @@ static UPDATING: AtomicBool = AtomicBool::new(false);
 fn install(exe: &Path, new: &Path, old: &Path, sha256: &str) -> Result<(), String> {
     // файл може тримати антивірус: це не «пошкоджений» і не «не збігається сума»
     if let Err(e) = std::fs::File::open(new) {
-        return Err(format!("Не вдалося прочитати завантажений файл ({e}): його, імовірно, перевіряє антивірус. Зачекайте хвилину й повторіть"));
+        return Err(tfmt(tr("Не вдалося прочитати завантажений файл ({}): його, імовірно, перевіряє антивірус. Зачекайте хвилину й повторіть"), &[&e]));
     }
     if !sha256.is_empty() && sha256_file(new).map_or(true, |h| !h.eq_ignore_ascii_case(sha256)) {
         let _ = std::fs::remove_file(new);
-        return Err("Контрольна сума завантаженого файлу не збігається з релізом; оновлення скасовано".into());
+        return Err(tr("Контрольна сума завантаженого файлу не збігається з релізом; оновлення скасовано").into());
     }
     if !valid_exe(new) {
         let _ = std::fs::remove_file(new);
-        return Err("Завантажений файл пошкоджений або не є програмою Windows".into());
+        return Err(tr("Завантажений файл пошкоджений або не є програмою Windows").into());
     }
     let _ = std::fs::remove_file(old);
-    std::fs::rename(exe, old).map_err(|e| format!("Не вдалося замінити програму: {e}"))?;
+    std::fs::rename(exe, old).map_err(|e| tfmt(tr("Не вдалося замінити програму: {}"), &[&e]))?;
     if let Err(e) = std::fs::rename(new, exe) {
         let _ = std::fs::remove_file(new);
         if std::fs::rename(old, exe).is_err() {
-            return Err(format!("Не вдалося замінити програму: {e}. Якщо modwire.exe зник, перейменуйте {} назад у modwire.exe", old.display()));
+            return Err(tfmt(tr("Не вдалося замінити програму: {}. Якщо modwire.exe зник, перейменуйте {} назад у modwire.exe"), &[&e, &old.display()]));
         }
-        return Err(format!("Не вдалося замінити програму: {e}"));
+        return Err(tfmt(tr("Не вдалося замінити програму: {}"), &[&e]));
     }
     Ok(())
 }
