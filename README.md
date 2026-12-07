@@ -17,7 +17,19 @@
 
 A native desktop app written in Rust ([egui](https://github.com/emilk/egui)). Pick your mod file, check the version, compatibility and changelog, and Modwire uploads it to Modrinth and CurseForge at the same time.
 
-> The app interface is currently in Ukrainian.
+> The interface is available in English, Ukrainian and Russian (switch it in **Settings**).
+
+## Screenshots
+
+<!-- TODO: add screenshots to docs/screenshots/ and uncomment.
+     Tip: MODWIRE_SHOT_DIR + MODWIRE_CONFIG_DIR save PNGs of the main screens (see Environment variables).
+<p align="center">
+  <img src="docs/screenshots/publish.png" width="49%" alt="Publish screen">
+  <img src="docs/screenshots/projects.png" width="49%" alt="Projects">
+  <img src="docs/screenshots/history.png" width="49%" alt="Publish history">
+  <img src="docs/screenshots/settings.png" width="49%" alt="Settings">
+</p>
+-->
 
 ## Features
 
@@ -93,7 +105,6 @@ Updates are accepted only from `https://github.com/Waffylka/ModWire/releases/dow
 
 ## Known limitations
 
-- The interface is in Ukrainian only.
 - Auto-update replaces the file on Windows only; on macOS the button opens the release page. The build is not code-signed.
 - Auto-update verifies SHA-256 only when the release asset reports one (GitHub adds it to new uploads); the app does not read `SHA256SUMS` itself, it is for manual checks. If GitHub rate-limits the update check, the app says so and you can retry later or download from the Releases page.
 - Keyboard and screen readers: Tab order follows the screen layout and dialogs trap focus, but the app has not been tested with a screen reader.
