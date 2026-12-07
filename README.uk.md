@@ -21,15 +21,12 @@
 
 ## Знімки екрана
 
-<!-- TODO: додати знімки в docs/screenshots/ і розкоментувати.
-     Порада: MODWIRE_SHOT_DIR + MODWIRE_CONFIG_DIR зберігають PNG основних екранів (див. Змінні середовища).
 <p align="center">
   <img src="docs/screenshots/publish.png" width="49%" alt="Публікація">
   <img src="docs/screenshots/projects.png" width="49%" alt="Проєкти">
   <img src="docs/screenshots/history.png" width="49%" alt="Історія публікацій">
   <img src="docs/screenshots/settings.png" width="49%" alt="Налаштування">
 </p>
--->
 
 ## Можливості
 
