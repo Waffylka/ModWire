@@ -22,13 +22,15 @@ A native desktop app written in Rust ([egui](https://github.com/emilk/egui)). Pi
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/publish.png" width="49%" alt="Publish screen">
-  <img src="docs/screenshots/projects.png" width="49%" alt="Projects">
-  <img src="docs/screenshots/history.png" width="49%" alt="Publish history">
-  <img src="docs/screenshots/settings.png" width="49%" alt="Settings">
+  <img src="docs/screenshots/demo.gif" width="80%" alt="Publishing one version to Modrinth and CurseForge">
 </p>
 
-> Screenshots show the Ukrainian interface.
+<p align="center">
+  <img src="docs/screenshots/en/publish.png" width="49%" alt="Publish screen">
+  <img src="docs/screenshots/en/projects.png" width="49%" alt="Projects">
+  <img src="docs/screenshots/en/history.png" width="49%" alt="Publish history">
+  <img src="docs/screenshots/en/settings.png" width="49%" alt="Settings">
+</p>
 
 ## Features
 
