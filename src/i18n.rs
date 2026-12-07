@@ -10,14 +10,32 @@ pub enum Lang {
     Ru,
 }
 
+#[cfg(not(test))]
 static LANG: AtomicU8 = AtomicU8::new(0);
 
+// У тестах мова своя для кожного потоку: тести йдуть паралельно, і зміна мови в одному
+// тесті не повинна ламати рядки в іншому (так падав api_errors_have_advice).
+#[cfg(test)]
+thread_local! {
+    static LANG: AtomicU8 = const { AtomicU8::new(0) };
+}
+
+#[cfg(not(test))]
+fn with_lang<R>(f: impl FnOnce(&AtomicU8) -> R) -> R {
+    f(&LANG)
+}
+
+#[cfg(test)]
+fn with_lang<R>(f: impl FnOnce(&AtomicU8) -> R) -> R {
+    LANG.with(f)
+}
+
 pub fn set_lang(l: Lang) {
-    LANG.store(l as u8, Relaxed);
+    with_lang(|a| a.store(l as u8, Relaxed));
 }
 
 pub fn lang() -> Lang {
-    match LANG.load(Relaxed) {
+    match with_lang(|a| a.load(Relaxed)) {
         1 => Lang::En,
         2 => Lang::Ru,
         _ => Lang::Uk,
